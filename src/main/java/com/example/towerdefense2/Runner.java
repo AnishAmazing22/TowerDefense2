@@ -317,7 +317,6 @@ public class Runner extends Application {
             pane.getChildren().add(rangeCircle);
 
 
-
             Rectangle body = tower.renderTower();
 
             body.setOnMouseClicked(e -> {
@@ -351,7 +350,6 @@ public class Runner extends Application {
 
 
 
-
     /**
      * Generates wave
      */
@@ -380,8 +378,6 @@ public class Runner extends Application {
     }
 
 
-
-
     /**
      * Spawns monster
      * @param pane game display
@@ -408,7 +404,6 @@ public class Runner extends Application {
         currentMonster++;
 
     }
-
 
 
     /**
@@ -477,8 +472,6 @@ public class Runner extends Application {
     }
 
 
-
-
     /**
      * Attacks nearby monsters
      * @param pane game display
@@ -521,8 +514,6 @@ public class Runner extends Application {
     }
 
 
-
-
     /**
      * Updates monsters and waves
      * @param pane game display
@@ -557,8 +548,6 @@ public class Runner extends Application {
     }
 
 
-
-
     /**
      * Checks tower placement
      * @param row tile row
@@ -573,7 +562,6 @@ public class Runner extends Application {
         }
         return false;
     }
-
 
 
 
@@ -599,7 +587,6 @@ public class Runner extends Application {
                 selectedPotionIndex = -1;
                 message.setText("Click a grass tile to place "+tower.getName());
             });
-
 
 
             towerRow.getChildren().add(button);
@@ -656,7 +643,6 @@ public class Runner extends Application {
     }
 
 
-
     /**
      * Displays upgrades
      */
@@ -681,8 +667,6 @@ public class Runner extends Application {
 
         Button button = new Button("Upgrade: $"+selectedTower.getUpgradePrice());
 
-
-
         if (selectedTower.isMaxLevel()) {
             button.setText("MAX LEVEL");
             button.setDisable(true);
@@ -699,11 +683,8 @@ public class Runner extends Application {
             refreshUI();
         });
 
-
-
         upgrades.getChildren().add(button);
     }
-
 
 
     /**
@@ -748,8 +729,6 @@ public class Runner extends Application {
 
 
 
-
-
     /**
      * Searches for valid path
      * @param r current row
@@ -768,7 +747,6 @@ public class Runner extends Application {
 
         int[][] dirs = {{-1,0}, {1,0}, {0,-1}, {0,1}};
         ArrayList<int[]> next = new ArrayList<>();
-
 
 
         for (int[] d : dirs) {
