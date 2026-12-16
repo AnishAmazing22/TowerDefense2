@@ -31,6 +31,7 @@ public class Runner extends Application {
     private Player player;
     private Shop shop;
 
+
     private ArrayList<Tower> towers = new ArrayList<>();
     private ArrayList<int[]> towerPositions = new ArrayList<>();
 
