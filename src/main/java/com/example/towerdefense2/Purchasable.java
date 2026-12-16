@@ -1,4 +1,6 @@
 package com.example.towerdefense2;
 
-public class Purchasable {
+public interface Purchasable {
+    int getPrice();
+    String getName();
 }
