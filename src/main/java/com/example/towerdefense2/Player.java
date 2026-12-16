@@ -9,6 +9,7 @@ public class Player {
 
     private ArrayList<Tower> towers;
     private ArrayList<Potion> potions;
+
     private double moneyMultiplier = 1.0;
     private static final int MAX_HEALTH = 100;
 
@@ -75,6 +76,7 @@ public class Player {
     public Potion removePotion(int index) {
         return potions.remove(index);
     }
+
     public void increaseMoneyMultiplier(double amount) {
         moneyMultiplier += amount;
     }
@@ -89,5 +91,39 @@ public class Player {
 
     public void addKillMoney(int reward) {
         money += (int) Math.round(reward * moneyMultiplier);
+    }
+
+    // Use Damage Potion on a tower
+    public boolean usePotion(int index, Tower tower) {
+
+        if (index < 0 || index >= potions.size()) {
+            return false;
+        }
+
+        Potion potion = potions.get(index);
+
+        if (potion.effect(tower)) {
+            potions.remove(index);
+            return true;
+        }
+
+        return false;
+    }
+
+    // Use Money Potion or Health Potion on the player
+    public boolean usePotion(int index) {
+
+        if (index < 0 || index >= potions.size()) {
+            return false;
+        }
+
+        Potion potion = potions.get(index);
+
+        if (potion.effect(this)) {
+            potions.remove(index);
+            return true;
+        }
+
+        return false;
     }
 }
