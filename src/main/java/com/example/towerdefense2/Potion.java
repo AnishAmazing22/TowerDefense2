@@ -1,4 +1,6 @@
 package com.example.towerdefense2;
 
-public class Potion {
+public interface Potion {
+    int getPrice();
+    String getName();
 }
