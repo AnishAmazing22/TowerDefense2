@@ -9,6 +9,8 @@ public class Player {
 
     private ArrayList<Tower> towers;
     private ArrayList<Potion> potions;
+    private double moneyMultiplier = 1.0;
+    private static final int MAX_HEALTH = 100;
 
     public Player() {
         money = 200;
@@ -72,5 +74,20 @@ public class Player {
 
     public Potion removePotion(int index) {
         return potions.remove(index);
+    }
+    public void increaseMoneyMultiplier(double amount) {
+        moneyMultiplier += amount;
+    }
+
+    public double getMoneyMultiplier() {
+        return moneyMultiplier;
+    }
+
+    public void heal(int amount) {
+        health = Math.min(MAX_HEALTH, health + amount);
+    }
+
+    public void addKillMoney(int reward) {
+        money += (int) Math.round(reward * moneyMultiplier);
     }
 }
