@@ -1,4 +1,3 @@
-
 package com.example.towerdefense2;
 
 import javafx.application.Application;
@@ -13,10 +12,13 @@ import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
 import javafx.animation.Timeline;
 import javafx.animation.KeyFrame;
+import javafx.animation.AnimationTimer;
 import javafx.util.Duration;
 import javafx.geometry.Insets;
 
 import java.util.ArrayList;
+import java.util.Stack;
+import java.util.Random;
 
 public class Runner extends Application {
 
@@ -41,9 +43,35 @@ public class Runner extends Application {
     private VBox upgrades = new VBox(5);
 
     private Timeline incomeTimer;
+    private AnimationTimer gameLoop;
+
+    private Stack<Monster> monsters = new Stack<>();
+    private ArrayList<Monster> activeMonsters = new ArrayList<>();
+
+    private Monster lastSpawned;
+
+    private int wave = 1;
+    private int monsterCount = 5;
+    private int currentMonster = 0;
+
+    private final int startHealth = 100;
+    private final int healthIncrease = 5;
+    private final int monsterIncrease = 3;
+
+    private final double startSpeed = 0.005;
+    private final double speedIncrease = 0.002;
+
+    private int monsterHealth;
+    private double monsterSpeed;
+
+    private double boardSize = 0;
+    private double boardX = 0;
+    private double boardY = 0;
 
     @Override
     public void start(Stage stage) {
+
+
         Pane pane = new Pane();
         pane.setMinSize(0, 0);
 
@@ -51,6 +79,7 @@ public class Runner extends Application {
 
         player = new Player();
         shop = new Shop();
+
 
         BorderPane root = new BorderPane();
         root.setCenter(pane);
@@ -63,6 +92,8 @@ public class Runner extends Application {
 
         stats.getChildren().addAll(moneyLabel, healthLabel);
         root.setTop(stats);
+
+
 
         VBox shopMenu = shop.renderShop(player);
 
@@ -79,6 +110,8 @@ public class Runner extends Application {
         sidebar.getChildren().addAll(shopMenu, upgrades);
         root.setRight(sidebar);
 
+
+
         VBox bottom = new VBox(10);
         bottom.setPadding(new Insets(15));
         bottom.getChildren().addAll(inventory, message);
@@ -94,22 +127,46 @@ public class Runner extends Application {
                 })
         );
 
+
+
         incomeTimer.setCycleCount(Timeline.INDEFINITE);
 
         stage.setScene(new Scene(root, 1100, 750));
         stage.setTitle("Tower Defense");
-        stage.setOnCloseRequest(e -> incomeTimer.stop());
+        stage.setOnCloseRequest(e -> {
+            incomeTimer.stop();
+            if (gameLoop != null) gameLoop.stop();
+        });
+
+
+
+
         stage.show();
 
         draw(pane);
         refreshUI();
+
+        generateWave();
+
+        gameLoop = new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                updateMonsters(pane);
+            }
+        };
+
+        gameLoop.start();
         incomeTimer.play();
     }
+
+
 
     private void updateStats() {
         moneyLabel.setText("Money: $" + player.getMoney());
         healthLabel.setText("Health: " + player.getHealth());
     }
+
+
 
     private void refreshUI() {
         updateStats();
@@ -117,14 +174,34 @@ public class Runner extends Application {
         renderUpgrades();
     }
 
+
+
     private void draw(Pane pane) {
         pane.getChildren().clear();
+
+
 
         double size = Math.min(pane.getWidth()/cols, pane.getHeight()/rows);
         if (size <= 0) return;
 
         double x = (pane.getWidth()-cols*size)/2;
         double y = (pane.getHeight()-rows*size)/2;
+
+        if (boardSize > 0) {
+            double scale = size/boardSize;
+
+            for (Monster m : activeMonsters) {
+                double monsterX = m.getImageView().getLayoutX();
+                double monsterY = m.getImageView().getLayoutY();
+
+                m.getImageView().setLayoutX(x+(monsterX-boardX)*scale);
+                m.getImageView().setLayoutY(y+(monsterY-boardY)*scale);
+            }
+        }
+
+        boardSize = size;
+        boardX = x;
+        boardY = y;
 
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
@@ -175,6 +252,7 @@ public class Runner extends Application {
             }
         }
 
+
         for (int i = 0; i < towers.size(); i++) {
             Tower tower = towers.get(i);
             int[] pos = towerPositions.get(i);
@@ -185,6 +263,8 @@ public class Runner extends Application {
                     (int)(x+col*size+size/2),
                     (int)(y+row*size+size/2)
             );
+
+
 
             Rectangle body = tower.renderTower();
 
@@ -210,12 +290,127 @@ public class Runner extends Application {
 
             pane.getChildren().add(body);
         }
+
+        for (Monster m : activeMonsters) {
+            m.renderMonster(pane, size);
+        }
+    }
+
+
+
+
+    private void generateWave() {
+        monsters.clear();
+
+        monsterHealth = startHealth+(wave-1)*healthIncrease;
+        monsterSpeed = startSpeed+(wave-1)*speedIncrease;
+
+        monsters.push(new Monster("boss", monsterHealth*2, 0, 0, monsterSpeed));
+
+        Random rand = new Random();
+
+        for (int i = 1; i < monsterCount; i++) {
+            String type;
+
+            if (rand.nextBoolean()) type = "zombie";
+            else type = "skeleton";
+
+            monsters.push(new Monster(type, monsterHealth, 0, 0, monsterSpeed));
+        }
+
+        currentMonster = 0;
+        lastSpawned = null;
+    }
+
+
+
+
+    private void spawnMonster(Pane pane, double x, double y, double size) {
+        Monster m = monsters.get(currentMonster);
+
+        int[] start = path.get(0);
+        double monsterSize = size*0.8;
+
+        double startX = x+start[1]*size+(size-monsterSize)/2;
+        double startY = y+start[0]*size+(size-monsterSize)/2;
+
+        m.getImageView().setLayoutX(startX);
+        m.getImageView().setLayoutY(startY);
+
+        m.renderMonster(pane, size);
+
+        activeMonsters.add(m);
+        lastSpawned = m;
+        currentMonster++;
+    }
+
+    private void moveMonsters(Pane pane, double x, double y, double size) {
+        for (int i = activeMonsters.size()-1; i >= 0; i--) {
+            Monster m = activeMonsters.get(i);
+
+            if (m.getHealth() <= 0) {
+                pane.getChildren().remove(m.getImageView());
+                activeMonsters.remove(i);
+                continue;
+            }
+
+            int index = m.getPathIndex();
+
+            if (index >= path.size()-1) {
+                pane.getChildren().remove(m.getImageView());
+                activeMonsters.remove(i);
+                continue;
+            }
+
+            int[] next = path.get(index+1);
+            double monsterSize = size*0.8;
+
+            double nextX = x+next[1]*size+(size-monsterSize)/2;
+            double nextY = y+next[0]*size+(size-monsterSize)/2;
+
+            if (!m.move(nextX, nextY, size)) {
+                m.nextPath();
+
+                if (m.getPathIndex() == path.size()-1) {
+                    pane.getChildren().remove(m.getImageView());
+                    activeMonsters.remove(i);
+                }
+            }
+        }
+    }
+
+
+
+
+    private void updateMonsters(Pane pane) {
+        double size = Math.min(pane.getWidth()/cols, pane.getHeight()/rows);
+        if (size <= 0) return;
+
+        double x = (pane.getWidth()-cols*size)/2;
+        double y = (pane.getHeight()-rows*size)/2;
+
+
+
+
+        if (currentMonster < monsters.size() &&
+                (lastSpawned == null || lastSpawned.getPathIndex() >= 1)) {
+            spawnMonster(pane, x, y, size);
+        }
+
+        moveMonsters(pane, x, y, size);
+
+        if (currentMonster == monsters.size() && activeMonsters.isEmpty()) {
+            wave++;
+            monsterCount += monsterIncrease;
+            generateWave();
+        }
     }
 
     private boolean towerExists(int row, int col) {
         for (int[] pos : towerPositions) {
             if (pos[0] == row && pos[1] == col)
                 return true;
+
         }
         return false;
     }
@@ -223,6 +418,8 @@ public class Runner extends Application {
     private void renderInventory() {
         inventory.getChildren().clear();
         inventory.getChildren().add(new Label("INVENTORY"));
+
+
 
         FlowPane towerRow = new FlowPane(5, 5);
         FlowPane potionRow = new FlowPane(5, 5);
@@ -239,11 +436,16 @@ public class Runner extends Application {
                 message.setText("Click a grass tile to place "+tower.getName());
             });
 
+
+
+
             towerRow.getChildren().add(button);
         }
 
         for (int i = 0; i < player.getPotions().size(); i++) {
             int index = i;
+
+
             Potion potion = player.getPotions().get(i);
 
             Button button = new Button(potion.getName());
@@ -253,12 +455,16 @@ public class Runner extends Application {
 
                 if (potion.getName().equals("Damage Potion")) {
                     selectedPotionIndex = index;
-                    message.setText("Click a placed tower to increase damage!");
+                    message.setText("Click a placed tower to increase damage.");
                 } else {
+
+
                     selectedPotionIndex = -1;
 
                     if (player.usePotion(index))
-                        message.setText(potion.getName()+" used!");
+                        message.setText(potion.getName()+" used.");
+
+
 
                     refreshUI();
                 }
@@ -266,6 +472,8 @@ public class Runner extends Application {
 
             potionRow.getChildren().add(button);
         }
+
+
 
         if (player.getTowers().isEmpty())
             towerRow.getChildren().add(new Label("No towers"));
@@ -277,6 +485,7 @@ public class Runner extends Application {
                 new Label("Towers:"), towerRow,
                 new Label("Potions:"), potionRow
         );
+
     }
 
     private void renderUpgrades() {
@@ -296,7 +505,10 @@ public class Runner extends Application {
                 new Label("Range: "+selectedTower.getRange())
         );
 
+
         Button button = new Button("Upgrade: $"+selectedTower.getUpgradePrice());
+
+
 
         if (selectedTower.isMaxLevel()) {
             button.setText("MAX LEVEL");
@@ -305,9 +517,11 @@ public class Runner extends Application {
 
         button.setOnAction(e -> {
             if (selectedTower.upgrade(player))
-                message.setText("Tower upgraded!");
+                message.setText("Tower upgraded.");
             else
                 message.setText("Not enough money or maximum level!");
+
+
 
             refreshUI();
         });
@@ -327,6 +541,7 @@ public class Runner extends Application {
         if (n < 15 || n > rows*cols || n%2 == 0)
             throw new IllegalArgumentException("Invalid path length");
 
+
         ArrayList<int[]> p = new ArrayList<>();
         boolean[][] used = new boolean[rows][cols];
 
@@ -339,6 +554,9 @@ public class Runner extends Application {
         return p;
     }
 
+
+
+
     private boolean search(int r, int c, int n, ArrayList<int[]> p,
                            boolean[][] used, int[] budget) {
         if (--budget[0] < 0) return false;
@@ -347,6 +565,8 @@ public class Runner extends Application {
 
         int[][] dirs = {{-1,0}, {1,0}, {0,-1}, {0,1}};
         ArrayList<int[]> next = new ArrayList<>();
+
+
 
         for (int[] d : dirs) {
             int nr = r+d[0], nc = c+d[1];
@@ -371,6 +591,7 @@ public class Runner extends Application {
         for (int i = next.size()-1; i > 0; i--) {
             int j = (int)(Math.random()*(i+1));
             int[] temp = next.get(i);
+
             next.set(i, next.get(j));
             next.set(j, temp);
         }
@@ -378,6 +599,7 @@ public class Runner extends Application {
         for (int[] q : next) {
             used[q[0]][q[1]] = true;
             p.add(q);
+
 
             if (search(q[0], q[1], n, p, used, budget))
                 return true;
@@ -393,6 +615,9 @@ public class Runner extends Application {
     public void stop() {
         if (incomeTimer != null)
             incomeTimer.stop();
+
+        if (gameLoop != null)
+            gameLoop.stop();
     }
 
     public static void main(String[] args) {
