@@ -1,4 +1,3 @@
-
 package com.example.towerdefense2;
 
 import javafx.application.Application;
@@ -58,6 +57,8 @@ public class Runner extends Application {
     private int monsterCount = 5;
     private int currentMonster = 0;
 
+
+
     private final int startHealth = 100;
     private final int healthIncrease = 8;
     private final int monsterIncrease = 3;
@@ -74,6 +75,12 @@ public class Runner extends Application {
 
     private HashMap<Tower, Long> towerTimers = new HashMap<>();
 
+
+
+    /**
+     * Starts game
+     * @param stage game window
+     */
     @Override
     public void start(Stage stage) {
 
@@ -90,6 +97,7 @@ public class Runner extends Application {
         BorderPane root = new BorderPane();
         root.setCenter(pane);
 
+
         HBox stats = new HBox(30);
         stats.setPadding(new Insets(15));
 
@@ -102,6 +110,7 @@ public class Runner extends Application {
 
 
         VBox shopMenu = shop.renderShop(player);
+
 
         for (Node node : shopMenu.getChildren()) {
             if (node instanceof Button button) {
@@ -123,6 +132,7 @@ public class Runner extends Application {
         bottom.getChildren().addAll(inventory, message);
         root.setBottom(bottom);
 
+
         pane.widthProperty().addListener((o, a, b) -> draw(pane));
         pane.heightProperty().addListener((o, a, b) -> draw(pane));
 
@@ -138,6 +148,8 @@ public class Runner extends Application {
         incomeTimer.setCycleCount(Timeline.INDEFINITE);
 
         stage.setScene(new Scene(root, 1100, 750));
+
+
         stage.setTitle("Tower Defense");
         stage.setOnCloseRequest(e -> {
             incomeTimer.stop();
@@ -156,6 +168,7 @@ public class Runner extends Application {
         gameLoop = new AnimationTimer() {
             @Override
             public void handle(long now) {
+
                 updateMonsters(pane);
             }
         };
@@ -166,13 +179,20 @@ public class Runner extends Application {
 
 
 
+    /**
+     * Updates stats
+     */
     private void updateStats() {
         moneyLabel.setText("Money: $" + player.getMoney());
         healthLabel.setText("Health: " + player.getHealth());
+
     }
 
 
 
+    /**
+     * Refreshes UI
+     */
     private void refreshUI() {
         updateStats();
         renderInventory();
@@ -181,7 +201,12 @@ public class Runner extends Application {
 
 
 
+    /**
+     * Draws game board
+     * @param pane game display
+     */
     private void draw(Pane pane) {
+
         pane.getChildren().clear();
 
 
@@ -191,6 +216,8 @@ public class Runner extends Application {
 
         double x = (pane.getWidth()-cols*size)/2;
         double y = (pane.getHeight()-rows*size)/2;
+
+
 
         if (boardSize > 0) {
             double scale = size/boardSize;
@@ -211,6 +238,7 @@ public class Runner extends Application {
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
                 Rectangle sq = new Rectangle(x+c*size, y+r*size, size, size);
+
 
                 if (onPath(r, c)) sq.setFill(Color.rgb(239, 205, 145));
                 else sq.setFill(Color.rgb(105, 155, 90));
@@ -318,11 +346,15 @@ public class Runner extends Application {
         for (Monster m : activeMonsters) {
             m.renderMonster(pane, size);
         }
+
     }
 
 
 
 
+    /**
+     * Generates wave
+     */
     private void generateWave() {
         monsters.clear();
 
@@ -344,11 +376,19 @@ public class Runner extends Application {
 
         currentMonster = 0;
         lastSpawned = null;
+
     }
 
 
 
 
+    /**
+     * Spawns monster
+     * @param pane game display
+     * @param x board x
+     * @param y board y
+     * @param size tile size
+     */
     private void spawnMonster(Pane pane, double x, double y, double size) {
         Monster m = monsters.pop();
 
@@ -366,8 +406,18 @@ public class Runner extends Application {
         activeMonsters.add(m);
         lastSpawned = m;
         currentMonster++;
+
     }
 
+
+
+    /**
+     * Moves monsters and damages player at path end
+     * @param pane game display
+     * @param x board x
+     * @param y board y
+     * @param size tile size
+     */
     private void moveMonsters(Pane pane, double x, double y, double size) {
         for (int i = activeMonsters.size()-1; i >= 0; i--) {
             Monster m = activeMonsters.get(i);
@@ -376,13 +426,16 @@ public class Runner extends Application {
                 pane.getChildren().remove(m.getImageView());
                 activeMonsters.remove(i);
                 continue;
+
             }
 
             int index = m.getPathIndex();
 
             if (index >= path.size()-1) {
+                player.takeDamage(m.getHealth());
                 pane.getChildren().remove(m.getImageView());
                 activeMonsters.remove(i);
+                updateStats();
                 continue;
             }
 
@@ -396,8 +449,10 @@ public class Runner extends Application {
                 m.nextPath();
 
                 if (m.getPathIndex() == path.size()-1) {
+                    player.takeDamage(m.getHealth());
                     pane.getChildren().remove(m.getImageView());
                     activeMonsters.remove(i);
+                    updateStats();
                 }
             }
         }
@@ -405,12 +460,18 @@ public class Runner extends Application {
 
 
 
+
+    /**
+     * Attacks nearby monsters
+     * @param pane game display
+     * @param size tile size
+     */
     private void attackMonsters(Pane pane, double size) {
         long now = System.nanoTime();
 
         for (Tower tower : towers) {
             long lastAttack = towerTimers.getOrDefault(tower, 0L);
-            long attackDelay = (long)(2000000000.0/tower.getSpeed());
+            long attackDelay = (long)(3500000000.0/tower.getSpeed());
 
             if (now-lastAttack < attackDelay) continue;
 
@@ -443,12 +504,18 @@ public class Runner extends Application {
 
 
 
+
+    /**
+     * Updates monsters and waves
+     * @param pane game display
+     */
     private void updateMonsters(Pane pane) {
         double size = Math.min(pane.getWidth()/cols, pane.getHeight()/rows);
         if (size <= 0) return;
 
         double x = (pane.getWidth()-cols*size)/2;
         double y = (pane.getHeight()-rows*size)/2;
+
 
 
 
@@ -468,6 +535,15 @@ public class Runner extends Application {
         }
     }
 
+
+
+
+    /**
+     * Checks tower placement
+     * @param row tile row
+     * @param col tile column
+     * @return true if occupied
+     */
     private boolean towerExists(int row, int col) {
         for (int[] pos : towerPositions) {
             if (pos[0] == row && pos[1] == col)
@@ -477,10 +553,15 @@ public class Runner extends Application {
         return false;
     }
 
+
+
+
+    /**
+     * Displays inventory
+     */
     private void renderInventory() {
         inventory.getChildren().clear();
         inventory.getChildren().add(new Label("INVENTORY"));
-
 
 
         FlowPane towerRow = new FlowPane(5, 5);
@@ -511,6 +592,7 @@ public class Runner extends Application {
 
             Button button = new Button(potion.getName());
 
+
             button.setOnAction(e -> {
                 selectedTowerIndex = -1;
 
@@ -524,6 +606,7 @@ public class Runner extends Application {
 
                     if (player.usePotion(index))
                         message.setText(potion.getName()+" used.");
+
 
 
 
@@ -551,6 +634,11 @@ public class Runner extends Application {
 
     }
 
+
+
+    /**
+     * Displays upgrades
+     */
     private void renderUpgrades() {
         upgrades.getChildren().clear();
 
@@ -567,6 +655,7 @@ public class Runner extends Application {
                 new Label("Speed: "+selectedTower.getSpeed()),
                 new Label("Range: "+selectedTower.getRange())
         );
+
 
 
         Button button = new Button("Upgrade: $"+selectedTower.getUpgradePrice());
@@ -589,9 +678,19 @@ public class Runner extends Application {
             refreshUI();
         });
 
+
+
         upgrades.getChildren().add(button);
     }
 
+
+
+    /**
+     * Checks path tile
+     * @param r tile row
+     * @param c tile column
+     * @return true if on path
+     */
     private boolean onPath(int r, int c) {
         for (int[] p : path) {
             if (p[0] == r && p[1] == c)
@@ -600,6 +699,14 @@ public class Runner extends Application {
         return false;
     }
 
+
+
+
+    /**
+     * Generates path
+     * @param n path length
+     * @return generated path
+     */
     private ArrayList<int[]> genPath(int n) {
         if (n < 15 || n > rows*cols || n%2 == 0)
             throw new IllegalArgumentException("Invalid path length");
@@ -607,6 +714,7 @@ public class Runner extends Application {
 
         ArrayList<int[]> p = new ArrayList<>();
         boolean[][] used = new boolean[rows][cols];
+
 
         p.add(new int[]{0, 0});
         used[0][0] = true;
@@ -620,6 +728,17 @@ public class Runner extends Application {
 
 
 
+
+    /**
+     * Searches for valid path
+     * @param r current row
+     * @param c current column
+     * @param n path length
+     * @param p current path
+     * @param used visited tiles
+     * @param budget search limit
+     * @return true if found
+     */
     private boolean search(int r, int c, int n, ArrayList<int[]> p,
                            boolean[][] used, int[] budget) {
         if (--budget[0] < 0) return false;
@@ -647,10 +766,10 @@ public class Runner extends Application {
             int left = n-p.size()-1;
             int dist = rows-1-nr+cols-1-nc;
 
+
             if (count == 1 && dist <= left && (left-dist)%2 == 0)
                 next.add(new int[]{nr, nc});
         }
-
 
 
         for (int i = next.size()-1; i > 0; i--) {
@@ -666,6 +785,7 @@ public class Runner extends Application {
             p.add(q);
 
 
+
             if (search(q[0], q[1], n, p, used, budget))
                 return true;
 
@@ -673,9 +793,13 @@ public class Runner extends Application {
             used[q[0]][q[1]] = false;
         }
 
+
         return false;
     }
 
+    /**
+     * Stops game
+     */
     @Override
     public void stop() {
         if (incomeTimer != null)
@@ -685,6 +809,11 @@ public class Runner extends Application {
             gameLoop.stop();
     }
 
+
+    /**
+     * Launches game
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
         launch(args);
     }
