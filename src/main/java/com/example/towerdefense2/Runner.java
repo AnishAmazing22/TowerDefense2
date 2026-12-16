@@ -187,6 +187,7 @@ public class Runner extends Application {
         double size = Math.min(pane.getWidth()/cols, pane.getHeight()/rows);
         if (size <= 0) return;
 
+
         double x = (pane.getWidth()-cols*size)/2;
         double y = (pane.getHeight()-rows*size)/2;
 

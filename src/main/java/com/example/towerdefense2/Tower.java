@@ -5,6 +5,7 @@ import javafx.scene.paint.Color;
 
 public class Tower implements Purchasable {
 
+
     private String name;
     private int price;
     private int damage;
