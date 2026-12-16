@@ -9,6 +9,9 @@ public class Shop {
 
     private ArrayList<Purchasable> items;
 
+    /**
+     * Creates shop
+     */
     public Shop() {
         items = new ArrayList<>();
 
@@ -19,10 +22,20 @@ public class Shop {
         items.add(new Potion("Health Potion"));
     }
 
+    /**
+     * Gets shop items
+     * @return available items
+     */
     public ArrayList<Purchasable> getItems() {
         return items;
     }
 
+    /**
+     * Purchases item
+     * @param index item index
+     * @param player purchasing player
+     * @return true if successful
+     */
     public boolean buyItem(int index, Player player) {
 
         Purchasable item = items.get(index);
@@ -40,6 +53,11 @@ public class Shop {
         return true;
     }
 
+    /**
+     * Displays shop
+     * @param player current player
+     * @return shop menu
+     */
     public VBox renderShop(Player player) {
 
         VBox shopMenu = new VBox(10);

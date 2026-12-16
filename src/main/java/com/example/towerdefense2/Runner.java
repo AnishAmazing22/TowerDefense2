@@ -1,4 +1,3 @@
-
 package com.example.towerdefense2;
 
 import javafx.application.Application;
@@ -58,6 +57,8 @@ public class Runner extends Application {
     private int monsterCount = 5;
     private int currentMonster = 0;
 
+
+
     private final int startHealth = 100;
     private final int healthIncrease = 8;
     private final int monsterIncrease = 3;
@@ -74,6 +75,12 @@ public class Runner extends Application {
 
     private HashMap<Tower, Long> towerTimers = new HashMap<>();
 
+
+
+    /**
+     * Starts game
+     * @param stage game window
+     */
     @Override
     public void start(Stage stage) {
 
@@ -138,6 +145,8 @@ public class Runner extends Application {
         incomeTimer.setCycleCount(Timeline.INDEFINITE);
 
         stage.setScene(new Scene(root, 1100, 750));
+
+
         stage.setTitle("Tower Defense");
         stage.setOnCloseRequest(e -> {
             incomeTimer.stop();
@@ -318,11 +327,15 @@ public class Runner extends Application {
         for (Monster m : activeMonsters) {
             m.renderMonster(pane, size);
         }
+
     }
 
 
 
 
+    /**
+     * Generates wave
+     */
     private void generateWave() {
         monsters.clear();
 
@@ -344,11 +357,19 @@ public class Runner extends Application {
 
         currentMonster = 0;
         lastSpawned = null;
+
     }
 
 
 
 
+    /**
+     * Spawns monster
+     * @param pane game display
+     * @param x board x
+     * @param y board y
+     * @param size tile size
+     */
     private void spawnMonster(Pane pane, double x, double y, double size) {
         Monster m = monsters.pop();
 
@@ -366,8 +387,18 @@ public class Runner extends Application {
         activeMonsters.add(m);
         lastSpawned = m;
         currentMonster++;
+
     }
 
+
+
+    /**
+     * Moves monsters and damages player at path end
+     * @param pane game display
+     * @param x board x
+     * @param y board y
+     * @param size tile size
+     */
     private void moveMonsters(Pane pane, double x, double y, double size) {
         for (int i = activeMonsters.size()-1; i >= 0; i--) {
             Monster m = activeMonsters.get(i);
@@ -376,13 +407,16 @@ public class Runner extends Application {
                 pane.getChildren().remove(m.getImageView());
                 activeMonsters.remove(i);
                 continue;
+
             }
 
             int index = m.getPathIndex();
 
             if (index >= path.size()-1) {
+                player.takeDamage(m.getHealth());
                 pane.getChildren().remove(m.getImageView());
                 activeMonsters.remove(i);
+                updateStats();
                 continue;
             }
 
@@ -396,8 +430,10 @@ public class Runner extends Application {
                 m.nextPath();
 
                 if (m.getPathIndex() == path.size()-1) {
+                    player.takeDamage(m.getHealth());
                     pane.getChildren().remove(m.getImageView());
                     activeMonsters.remove(i);
+                    updateStats();
                 }
             }
         }
@@ -405,12 +441,18 @@ public class Runner extends Application {
 
 
 
+
+    /**
+     * Attacks nearby monsters
+     * @param pane game display
+     * @param size tile size
+     */
     private void attackMonsters(Pane pane, double size) {
         long now = System.nanoTime();
 
         for (Tower tower : towers) {
             long lastAttack = towerTimers.getOrDefault(tower, 0L);
-            long attackDelay = (long)(2000000000.0/tower.getSpeed());
+            long attackDelay = (long)(3500000000.0/tower.getSpeed());
 
             if (now-lastAttack < attackDelay) continue;
 
@@ -443,12 +485,18 @@ public class Runner extends Application {
 
 
 
+
+    /**
+     * Updates monsters and waves
+     * @param pane game display
+     */
     private void updateMonsters(Pane pane) {
         double size = Math.min(pane.getWidth()/cols, pane.getHeight()/rows);
         if (size <= 0) return;
 
         double x = (pane.getWidth()-cols*size)/2;
         double y = (pane.getHeight()-rows*size)/2;
+
 
 
 
@@ -481,6 +529,12 @@ public class Runner extends Application {
         inventory.getChildren().clear();
         inventory.getChildren().add(new Label("INVENTORY"));
 
+    /**
+     * Displays inventory
+     */
+    private void renderInventory() {
+        inventory.getChildren().clear();
+        inventory.getChildren().add(new Label("INVENTORY"));
 
 
         FlowPane towerRow = new FlowPane(5, 5);
@@ -585,9 +639,9 @@ public class Runner extends Application {
                 message.setText("Not enough money or maximum level!");
 
 
+        upgrades.getChildren().add(button);
+    }
 
-            refreshUI();
-        });
 
         upgrades.getChildren().add(button);
     }
@@ -607,6 +661,7 @@ public class Runner extends Application {
 
         ArrayList<int[]> p = new ArrayList<>();
         boolean[][] used = new boolean[rows][cols];
+
 
         p.add(new int[]{0, 0});
         used[0][0] = true;
@@ -666,6 +721,7 @@ public class Runner extends Application {
             p.add(q);
 
 
+
             if (search(q[0], q[1], n, p, used, budget))
                 return true;
 
@@ -673,9 +729,13 @@ public class Runner extends Application {
             used[q[0]][q[1]] = false;
         }
 
+
         return false;
     }
 
+    /**
+     * Stops game
+     */
     @Override
     public void stop() {
         if (incomeTimer != null)
@@ -685,6 +745,11 @@ public class Runner extends Application {
             gameLoop.stop();
     }
 
+
+    /**
+     * Launches game
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
         launch(args);
     }

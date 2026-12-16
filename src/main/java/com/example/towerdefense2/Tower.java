@@ -20,6 +20,10 @@ public class Tower implements Purchasable {
 
     private Rectangle body;
 
+    /**
+     * Creates tower
+     * @param name tower type
+     */
     public Tower(String name) {
         this.name = name;
 
@@ -49,52 +53,101 @@ public class Tower implements Purchasable {
         upgradePrice = price / 2;
     }
 
+    /**
+     * Gets price
+     * @return tower price
+     */
     @Override
     public int getPrice() {
         return price;
     }
 
+    /**
+     * Gets name
+     * @return tower name
+     */
     @Override
     public String getName() {
         return name;
     }
 
+    /**
+     * Gets damage
+     * @return attack damage
+     */
     public int getDamage() {
         return damage;
     }
 
+    /**
+     * Gets speed
+     * @return attack speed
+     */
     public int getSpeed() {
         return speed;
     }
 
+    /**
+     * Gets range
+     * @return attack range
+     */
     public int getRange() {
         return range;
     }
 
+    /**
+     * Gets level
+     * @return tower level
+     */
     public int getLevel() {
         return level;
     }
 
+    /**
+     * Gets upgrade price
+     * @return upgrade cost
+     */
     public int getUpgradePrice() {
         return upgradePrice;
     }
 
+    /**
+     * Gets maximum level
+     * @return maximum level
+     */
     public int getMaxLevel() {
         return MAX_LEVEL;
     }
 
+    /**
+     * Sets speed
+     * @param speed new speed
+     */
     public void setSpeed(int speed) {
         this.speed = speed;
     }
 
+    /**
+     * Sets damage
+     * @param damage new damage
+     */
     public void setDamage(int damage) {
         this.damage = damage;
     }
 
+    /**
+     * Sets range
+     * @param range new range
+     */
     public void setRange(int range) {
         this.range = range;
     }
 
+    /**
+     * Sets position
+     * @param x horizontal position
+     * @param y vertical position
+     */
     public void setPosition(int x, int y) {
         this.x = x;
         this.y = y;
@@ -103,10 +156,19 @@ public class Tower implements Purchasable {
         body.setY(y - 15);
     }
 
+    /**
+     * Gets position
+     * @return tower coordinates
+     */
     public int[] getPosition() {
         return new int[]{x, y};
     }
 
+    /**
+     * Upgrades tower
+     * @param player purchasing player
+     * @return true if successful
+     */
     public boolean upgrade(Player player) {
 
         // Check if the tower is at maximum level
@@ -135,10 +197,18 @@ public class Tower implements Purchasable {
         return true;
     }
 
+    /**
+     * Checks maximum level
+     * @return true if max level
+     */
     public boolean isMaxLevel() {
         return level >= MAX_LEVEL;
     }
 
+    /**
+     * Gets tower appearance
+     * @return tower rectangle
+     */
     public Rectangle renderTower() {
         return body;
     }
