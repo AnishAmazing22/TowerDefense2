@@ -2,6 +2,7 @@ package com.example.towerdefense2;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.Pane;
+import java.net.URL;
 
 public class Monster {
     private String type;
@@ -13,12 +14,23 @@ public class Monster {
     public Monster(String type, int health, double startingX, double startingY, double speed) {
         this.type = type;
         this.health = health;
+        this.speed = speed;
 
-        Image image = new Image(
-                getClass().getResource("/images/"+type+".png").toExternalForm()
-        );
+        String path = "images/" + type + ".jpg";
 
-        this.image = new ImageView(image);
+        System.out.println("Looking for: " + path);
+
+        URL imageURL = getClass().getResource(path);
+
+        System.out.println("Found image: " + imageURL);
+
+        if (imageURL == null) {
+            throw new RuntimeException("IMAGE NOT FOUND: " + path);
+        }
+
+        Image monsterImage = new Image(imageURL.toExternalForm());
+
+        this.image = new ImageView(monsterImage);
         this.image.setFitWidth(60);
         this.image.setFitHeight(60);
         this.image.setPreserveRatio(true);
@@ -48,10 +60,18 @@ public class Monster {
         return image;
     }
 
-    public boolean move(double nextX, double nextY){
-        if(nextX==image.getLayoutX()&&nextY==image.getLayoutY())return false;
-        image.setLayoutX(image.getLayoutX()+(speed*(nextX-image.getLayoutX())));
-        image.setLayoutY(image.getLayoutY()+(speed*(nextY-image.getLayoutY())));
+    public boolean move(double nextX, double nextY) {
+        double currentX = image.getLayoutX();
+        double currentY = image.getLayoutY();
+
+        if (Math.abs(nextX - currentX) < 0.5 && Math.abs(nextY - currentY) < 0.5) {
+            image.setLayoutX(nextX);
+            image.setLayoutY(nextY);
+            return false;
+        }
+
+        image.setLayoutX(currentX+speed*(nextX-currentX));
+        image.setLayoutY(currentY+speed*(nextY-currentY));
         return true;
     }
 
