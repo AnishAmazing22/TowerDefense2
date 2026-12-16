@@ -2,11 +2,20 @@
 package com.example.towerdefense2;
 
 import javafx.application.Application;
+import javafx.application.Platform;
+import javafx.event.ActionEvent;
 import javafx.scene.Scene;
-import javafx.scene.layout.Pane;
+import javafx.scene.Node;
+import javafx.scene.layout.*;
+import javafx.scene.control.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
+import javafx.animation.Timeline;
+import javafx.animation.KeyFrame;
+import javafx.util.Duration;
+import javafx.geometry.Insets;
+
 import java.util.ArrayList;
 
 public class Runner extends Application {
@@ -14,61 +23,309 @@ public class Runner extends Application {
     private final int cols = 10, rows = 6, pathLength = 21;
     private ArrayList<int[]> path = new ArrayList<>();
 
+    private Player player;
+    private Shop shop;
+
+    private ArrayList<Tower> towers = new ArrayList<>();
+    private ArrayList<int[]> towerPositions = new ArrayList<>();
+
+    private Tower selectedTower;
+    private int selectedTowerIndex = -1;
+    private int selectedPotionIndex = -1;
+
+    private Label moneyLabel = new Label();
+    private Label healthLabel = new Label();
+    private Label message = new Label();
+
+    private VBox inventory = new VBox(5);
+    private VBox upgrades = new VBox(5);
+
+    private Timeline incomeTimer;
 
     @Override
     public void start(Stage stage) {
         Pane pane = new Pane();
+        pane.setMinSize(0, 0);
+
         path = genPath(pathLength);
 
+        player = new Player();
+        shop = new Shop();
 
-        Shop shop = new Shop();
-        //shop.renderShop(pane);
+        BorderPane root = new BorderPane();
+        root.setCenter(pane);
+
+        HBox stats = new HBox(30);
+        stats.setPadding(new Insets(15));
+
+        moneyLabel.setStyle("-fx-font-size: 20px; -fx-text-fill: green;");
+        healthLabel.setStyle("-fx-font-size: 20px; -fx-text-fill: red;");
+
+        stats.getChildren().addAll(moneyLabel, healthLabel);
+        root.setTop(stats);
+
+        VBox shopMenu = shop.renderShop(player);
+
+        for (Node node : shopMenu.getChildren()) {
+            if (node instanceof Button button) {
+                button.addEventHandler(ActionEvent.ACTION,
+                        e -> Platform.runLater(this::refreshUI));
+            }
+        }
+
+        VBox sidebar = new VBox(20);
+        sidebar.setPadding(new Insets(15));
+        sidebar.setPrefWidth(230);
+        sidebar.getChildren().addAll(shopMenu, upgrades);
+        root.setRight(sidebar);
+
+        VBox bottom = new VBox(10);
+        bottom.setPadding(new Insets(15));
+        bottom.getChildren().addAll(inventory, message);
+        root.setBottom(bottom);
 
         pane.widthProperty().addListener((o, a, b) -> draw(pane));
         pane.heightProperty().addListener((o, a, b) -> draw(pane));
 
-        stage.setScene(new Scene(pane, 800, 600));
+        incomeTimer = new Timeline(
+                new KeyFrame(Duration.seconds(5), e -> {
+                    player.addMoney(10);
+                    updateStats();
+                })
+        );
+
+        incomeTimer.setCycleCount(Timeline.INDEFINITE);
+
+        stage.setScene(new Scene(root, 1100, 750));
         stage.setTitle("Tower Defense");
+        stage.setOnCloseRequest(e -> incomeTimer.stop());
         stage.show();
+
         draw(pane);
+        refreshUI();
+        incomeTimer.play();
+    }
+
+    private void updateStats() {
+        moneyLabel.setText("Money: $" + player.getMoney());
+        healthLabel.setText("Health: " + player.getHealth());
+    }
+
+    private void refreshUI() {
+        updateStats();
+        renderInventory();
+        renderUpgrades();
     }
 
     private void draw(Pane pane) {
         pane.getChildren().clear();
 
-        double s = Math.min(pane.getWidth()/cols, pane.getHeight()/rows);
-        double x = (pane.getWidth()-cols*s)/2;
-        double y = (pane.getHeight()-rows*s)/2;
+        double size = Math.min(pane.getWidth()/cols, pane.getHeight()/rows);
+        if (size <= 0) return;
 
+        double x = (pane.getWidth()-cols*size)/2;
+        double y = (pane.getHeight()-rows*size)/2;
 
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
-                Rectangle sq = new Rectangle(x+c*s, y+r*s, s, s);
+                Rectangle sq = new Rectangle(x+c*size, y+r*size, size, size);
 
                 if (onPath(r, c)) sq.setFill(Color.rgb(239, 205, 145));
                 else sq.setFill(Color.rgb(105, 155, 90));
 
-
                 sq.setStroke(Color.TRANSPARENT);
 
+                int row = r, col = c;
+
+                sq.setOnMouseClicked(e -> {
+                    if (onPath(row, col)) {
+                        message.setText("Cannot place towers on the path!");
+                        return;
+                    }
+
+                    if (towerExists(row, col)) {
+                        message.setText("Tile is occupied!");
+                        return;
+                    }
+
+                    if (selectedTowerIndex < 0 ||
+                            selectedTowerIndex >= player.getTowers().size()) {
+                        message.setText("Select a tower from inventory first!");
+                        return;
+                    }
+
+                    Tower tower = player.placeTower(
+                            selectedTowerIndex,
+                            (int)(x+col*size+size/2),
+                            (int)(y+row*size+size/2)
+                    );
+
+                    towers.add(tower);
+                    towerPositions.add(new int[]{row, col});
+
+                    selectedTowerIndex = -1;
+                    selectedTower = tower;
+                    message.setText(tower.getName()+" placed!");
+
+                    draw(pane);
+                    refreshUI();
+                });
 
                 pane.getChildren().add(sq);
             }
         }
+
+        for (int i = 0; i < towers.size(); i++) {
+            Tower tower = towers.get(i);
+            int[] pos = towerPositions.get(i);
+
+            int row = pos[0], col = pos[1];
+
+            tower.setPosition(
+                    (int)(x+col*size+size/2),
+                    (int)(y+row*size+size/2)
+            );
+
+            Rectangle body = tower.renderTower();
+
+            body.setOnMouseClicked(e -> {
+                e.consume();
+
+                selectedTower = tower;
+                selectedTowerIndex = -1;
+
+                if (selectedPotionIndex >= 0 &&
+                        selectedPotionIndex < player.getPotions().size()) {
+
+                    if (player.usePotion(selectedPotionIndex, tower))
+                        message.setText("Damage Potion applied!");
+
+                    selectedPotionIndex = -1;
+                } else {
+                    message.setText(tower.getName()+" selected!");
+                }
+
+                refreshUI();
+            });
+
+            pane.getChildren().add(body);
+        }
     }
 
+    private boolean towerExists(int row, int col) {
+        for (int[] pos : towerPositions) {
+            if (pos[0] == row && pos[1] == col)
+                return true;
+        }
+        return false;
+    }
 
+    private void renderInventory() {
+        inventory.getChildren().clear();
+        inventory.getChildren().add(new Label("INVENTORY"));
+
+        FlowPane towerRow = new FlowPane(5, 5);
+        FlowPane potionRow = new FlowPane(5, 5);
+
+        for (int i = 0; i < player.getTowers().size(); i++) {
+            int index = i;
+            Tower tower = player.getTowers().get(i);
+
+            Button button = new Button(tower.getName());
+
+            button.setOnAction(e -> {
+                selectedTowerIndex = index;
+                selectedPotionIndex = -1;
+                message.setText("Click a grass tile to place "+tower.getName());
+            });
+
+            towerRow.getChildren().add(button);
+        }
+
+        for (int i = 0; i < player.getPotions().size(); i++) {
+            int index = i;
+            Potion potion = player.getPotions().get(i);
+
+            Button button = new Button(potion.getName());
+
+            button.setOnAction(e -> {
+                selectedTowerIndex = -1;
+
+                if (potion.getName().equals("Damage Potion")) {
+                    selectedPotionIndex = index;
+                    message.setText("Click a placed tower to increase damage!");
+                } else {
+                    selectedPotionIndex = -1;
+
+                    if (player.usePotion(index))
+                        message.setText(potion.getName()+" used!");
+
+                    refreshUI();
+                }
+            });
+
+            potionRow.getChildren().add(button);
+        }
+
+        if (player.getTowers().isEmpty())
+            towerRow.getChildren().add(new Label("No towers"));
+
+        if (player.getPotions().isEmpty())
+            potionRow.getChildren().add(new Label("No potions"));
+
+        inventory.getChildren().addAll(
+                new Label("Towers:"), towerRow,
+                new Label("Potions:"), potionRow
+        );
+    }
+
+    private void renderUpgrades() {
+        upgrades.getChildren().clear();
+
+        if (selectedTower == null) {
+            upgrades.getChildren().add(new Label("Select a placed tower"));
+            return;
+        }
+
+        upgrades.getChildren().addAll(
+                new Label("TOWER UPGRADES"),
+                new Label(selectedTower.getName()),
+                new Label("Level: "+selectedTower.getLevel()),
+                new Label("Damage: "+selectedTower.getDamage()),
+                new Label("Speed: "+selectedTower.getSpeed()),
+                new Label("Range: "+selectedTower.getRange())
+        );
+
+        Button button = new Button("Upgrade: $"+selectedTower.getUpgradePrice());
+
+        if (selectedTower.isMaxLevel()) {
+            button.setText("MAX LEVEL");
+            button.setDisable(true);
+        }
+
+        button.setOnAction(e -> {
+            if (selectedTower.upgrade(player))
+                message.setText("Tower upgraded!");
+            else
+                message.setText("Not enough money or maximum level!");
+
+            refreshUI();
+        });
+
+        upgrades.getChildren().add(button);
+    }
 
     private boolean onPath(int r, int c) {
-        for (int[] p : path)
-            if (p[0] == r && p[1] == c) return true;
+        for (int[] p : path) {
+            if (p[0] == r && p[1] == c)
+                return true;
+        }
         return false;
-
-
     }
 
     private ArrayList<int[]> genPath(int n) {
-        if (n < 15 || n > rows*cols || n%2 == 0) throw new IllegalArgumentException("Invalid path length");
+        if (n < 15 || n > rows*cols || n%2 == 0)
+            throw new IllegalArgumentException("Invalid path length");
 
         ArrayList<int[]> p = new ArrayList<>();
         boolean[][] used = new boolean[rows][cols];
@@ -76,24 +333,22 @@ public class Runner extends Application {
         p.add(new int[]{0, 0});
         used[0][0] = true;
 
-
         if (!search(0, 0, n, p, used, new int[]{500000}))
             throw new RuntimeException("Could not generate path");
 
         return p;
     }
 
-    private boolean search(int r, int c, int n, ArrayList<int[]> p, boolean[][] used, int[] budget) {
+    private boolean search(int r, int c, int n, ArrayList<int[]> p,
+                           boolean[][] used, int[] budget) {
         if (--budget[0] < 0) return false;
         if (r == rows-1 && c == cols-1) return p.size() == n;
-
-
-
         if (p.size() >= n) return false;
 
         int[][] dirs = {{-1,0}, {1,0}, {0,-1}, {0,1}};
         ArrayList<int[]> next = new ArrayList<>();
-        for (int[] d :dirs) {
+
+        for (int[] d : dirs) {
             int nr = r+d[0], nc = c+d[1];
 
             if (nr < 0 || nr >= rows || nc < 0 || nc >= cols || used[nr][nc])
@@ -101,15 +356,13 @@ public class Runner extends Application {
 
             int count = 0;
 
-
-
-            for (int[] q : p)
+            for (int[] q : p) {
                 if (Math.abs(nr-q[0])+Math.abs(nc-q[1]) == 1)
                     count++;
+            }
 
             int left = n-p.size()-1;
             int dist = rows-1-nr+cols-1-nc;
-
 
             if (count == 1 && dist <= left && (left-dist)%2 == 0)
                 next.add(new int[]{nr, nc});
@@ -119,26 +372,27 @@ public class Runner extends Application {
             int j = (int)(Math.random()*(i+1));
             int[] temp = next.get(i);
             next.set(i, next.get(j));
-
             next.set(j, temp);
-
         }
-
-
 
         for (int[] q : next) {
             used[q[0]][q[1]] = true;
             p.add(q);
+
             if (search(q[0], q[1], n, p, used, budget))
                 return true;
+
             p.remove(p.size()-1);
-
-
             used[q[0]][q[1]] = false;
         }
 
-
         return false;
+    }
+
+    @Override
+    public void stop() {
+        if (incomeTimer != null)
+            incomeTimer.stop();
     }
 
     public static void main(String[] args) {
