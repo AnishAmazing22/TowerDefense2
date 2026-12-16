@@ -75,9 +75,4 @@ public class Monster {
         return true;
     }
 
-    public void printPosition(){
-        System.out.println("Position: " + image.getLayoutX() + ", " + image.getLayoutY());
-    }
-
-
 }
