@@ -457,6 +457,24 @@ public class Runner extends Application {
             }
         }
     }
+    /**
+     * Stops the game and displays the game-over screen
+     * when the player's health reaches zero.
+     * @param pane game display
+     */
+    private void gameOver(Pane pane) {
+        gameLoop.stop();
+        incomeTimer.stop();
+
+        StackPane screen = new StackPane();
+        screen.setStyle("-fx-background-color: black;");
+
+        Label title = new Label("YOU LOST!");
+        title.setStyle("-fx-font-size: 60px; -fx-text-fill: red;");
+
+        screen.getChildren().add(title);
+        pane.getScene().setRoot(screen);
+    }
 
 
 
@@ -516,16 +534,19 @@ public class Runner extends Application {
         double x = (pane.getWidth()-cols*size)/2;
         double y = (pane.getHeight()-rows*size)/2;
 
-
-
-
-
         if (currentMonster < monsterCount &&
                 (lastSpawned == null || lastSpawned.getPathIndex() >= 1)) {
             spawnMonster(pane, x, y, size);
         }
 
         moveMonsters(pane, x, y, size);
+
+        // Check if the player lost
+        if (player.isDead()) {
+            gameOver(pane);
+            return;
+        }
+
         attackMonsters(pane, size);
 
         if (currentMonster == monsterCount && activeMonsters.isEmpty()) {
