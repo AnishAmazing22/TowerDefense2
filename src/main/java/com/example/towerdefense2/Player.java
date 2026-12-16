@@ -90,25 +90,4 @@ public class Player {
     public void addKillMoney(int reward) {
         money += (int) Math.round(reward * moneyMultiplier);
     }
-    public boolean usePotion(int index, Tower tower) {
-        Potion potion = potions.get(index);
-
-        if (potion.effect(tower)) {
-            potions.remove(index);
-            return true;
-        }
-
-        return false;
-    }
-
-    public boolean usePotion(int index) {
-        Potion potion = potions.get(index);
-
-        if (potion.effect(this)) {
-            potions.remove(index);
-            return true;
-        }
-
-        return false;
-    }
 }
