@@ -97,7 +97,6 @@ public class Runner extends Application {
         BorderPane root = new BorderPane();
         root.setCenter(pane);
 
-
         HBox stats = new HBox(30);
         stats.setPadding(new Insets(15));
 
@@ -110,7 +109,6 @@ public class Runner extends Application {
 
 
         VBox shopMenu = shop.renderShop(player);
-
 
         for (Node node : shopMenu.getChildren()) {
             if (node instanceof Button button) {
@@ -131,7 +129,6 @@ public class Runner extends Application {
         bottom.setPadding(new Insets(15));
         bottom.getChildren().addAll(inventory, message);
         root.setBottom(bottom);
-
 
         pane.widthProperty().addListener((o, a, b) -> draw(pane));
         pane.heightProperty().addListener((o, a, b) -> draw(pane));
@@ -168,7 +165,6 @@ public class Runner extends Application {
         gameLoop = new AnimationTimer() {
             @Override
             public void handle(long now) {
-
                 updateMonsters(pane);
             }
         };
@@ -179,20 +175,13 @@ public class Runner extends Application {
 
 
 
-    /**
-     * Updates stats
-     */
     private void updateStats() {
         moneyLabel.setText("Money: $" + player.getMoney());
         healthLabel.setText("Health: " + player.getHealth());
-
     }
 
 
 
-    /**
-     * Refreshes UI
-     */
     private void refreshUI() {
         updateStats();
         renderInventory();
@@ -201,12 +190,7 @@ public class Runner extends Application {
 
 
 
-    /**
-     * Draws game board
-     * @param pane game display
-     */
     private void draw(Pane pane) {
-
         pane.getChildren().clear();
 
 
@@ -216,8 +200,6 @@ public class Runner extends Application {
 
         double x = (pane.getWidth()-cols*size)/2;
         double y = (pane.getHeight()-rows*size)/2;
-
-
 
         if (boardSize > 0) {
             double scale = size/boardSize;
@@ -238,7 +220,6 @@ public class Runner extends Application {
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
                 Rectangle sq = new Rectangle(x+c*size, y+r*size, size, size);
-
 
                 if (onPath(r, c)) sq.setFill(Color.rgb(239, 205, 145));
                 else sq.setFill(Color.rgb(105, 155, 90));
@@ -535,15 +516,6 @@ public class Runner extends Application {
         }
     }
 
-
-
-
-    /**
-     * Checks tower placement
-     * @param row tile row
-     * @param col tile column
-     * @return true if occupied
-     */
     private boolean towerExists(int row, int col) {
         for (int[] pos : towerPositions) {
             if (pos[0] == row && pos[1] == col)
@@ -553,8 +525,9 @@ public class Runner extends Application {
         return false;
     }
 
-
-
+    private void renderInventory() {
+        inventory.getChildren().clear();
+        inventory.getChildren().add(new Label("INVENTORY"));
 
     /**
      * Displays inventory
@@ -592,7 +565,6 @@ public class Runner extends Application {
 
             Button button = new Button(potion.getName());
 
-
             button.setOnAction(e -> {
                 selectedTowerIndex = -1;
 
@@ -606,7 +578,6 @@ public class Runner extends Application {
 
                     if (player.usePotion(index))
                         message.setText(potion.getName()+" used.");
-
 
 
 
@@ -634,11 +605,6 @@ public class Runner extends Application {
 
     }
 
-
-
-    /**
-     * Displays upgrades
-     */
     private void renderUpgrades() {
         upgrades.getChildren().clear();
 
@@ -657,7 +623,6 @@ public class Runner extends Application {
         );
 
 
-
         Button button = new Button("Upgrade: $"+selectedTower.getUpgradePrice());
 
 
@@ -674,23 +639,13 @@ public class Runner extends Application {
                 message.setText("Not enough money or maximum level!");
 
 
-
-            refreshUI();
-        });
-
+        upgrades.getChildren().add(button);
+    }
 
 
         upgrades.getChildren().add(button);
     }
 
-
-
-    /**
-     * Checks path tile
-     * @param r tile row
-     * @param c tile column
-     * @return true if on path
-     */
     private boolean onPath(int r, int c) {
         for (int[] p : path) {
             if (p[0] == r && p[1] == c)
@@ -699,14 +654,6 @@ public class Runner extends Application {
         return false;
     }
 
-
-
-
-    /**
-     * Generates path
-     * @param n path length
-     * @return generated path
-     */
     private ArrayList<int[]> genPath(int n) {
         if (n < 15 || n > rows*cols || n%2 == 0)
             throw new IllegalArgumentException("Invalid path length");
@@ -728,17 +675,6 @@ public class Runner extends Application {
 
 
 
-
-    /**
-     * Searches for valid path
-     * @param r current row
-     * @param c current column
-     * @param n path length
-     * @param p current path
-     * @param used visited tiles
-     * @param budget search limit
-     * @return true if found
-     */
     private boolean search(int r, int c, int n, ArrayList<int[]> p,
                            boolean[][] used, int[] budget) {
         if (--budget[0] < 0) return false;
@@ -766,10 +702,10 @@ public class Runner extends Application {
             int left = n-p.size()-1;
             int dist = rows-1-nr+cols-1-nc;
 
-
             if (count == 1 && dist <= left && (left-dist)%2 == 0)
                 next.add(new int[]{nr, nc});
         }
+
 
 
         for (int i = next.size()-1; i > 0; i--) {
