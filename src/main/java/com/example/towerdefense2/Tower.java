@@ -28,7 +28,7 @@ public class Tower implements Purchasable {
             price = 100;
             damage = 20;
             speed = 2;
-            range = 150;
+            range = 200;
 
             body.setFill(Color.BLUE);
 
@@ -36,7 +36,7 @@ public class Tower implements Purchasable {
             price = 200;
             damage = 40;
             speed = 1;
-            range = 100;
+            range = 150;
 
             body.setFill(Color.RED);
 

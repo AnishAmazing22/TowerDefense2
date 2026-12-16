@@ -39,6 +39,8 @@ public class Monster {
         gamePane.getChildren().add(image);
     }
 
+
+
     public void takeDamage(int damage) {
         health -= damage;
 
@@ -47,6 +49,8 @@ public class Monster {
             image.setVisible(false);
         }
     }
+
+
 
     public boolean move(double nextX, double nextY, double tileSize) {
         double currentX = image.getLayoutX();
@@ -68,29 +72,21 @@ public class Monster {
         image.setLayoutY(currentY+(dy/distance)*step);
 
         return true;
-
-    }
-
-    public int getHealth() {
-        return health;
-    }
-
-    public String getType() {
-        return type;
-    }
-
-    public ImageView getImageView() {
-        return image;
     }
 
 
-    public int getPathIndex() {
-        return pathIndex;
-    }
+    public int getHealth() { return health; }
+    public String getType() { return type; }
+    public ImageView getImageView() { return image; }
+    public int getPathIndex() { return pathIndex; }
+    public void nextPath() { pathIndex++; }
 
 
 
-    public void nextPath() {
-        pathIndex++;
+    public double[] getPosition() {
+        return new double[]{
+                image.getLayoutX() + image.getFitWidth()/2,
+                image.getLayoutY() + image.getFitHeight()/2
+        };
     }
 }

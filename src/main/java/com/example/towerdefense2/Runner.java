@@ -1,3 +1,4 @@
+
 package com.example.towerdefense2;
 
 import javafx.application.Application;
@@ -9,6 +10,7 @@ import javafx.scene.layout.*;
 import javafx.scene.control.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.Circle;
 import javafx.stage.Stage;
 import javafx.animation.Timeline;
 import javafx.animation.KeyFrame;
@@ -19,6 +21,7 @@ import javafx.geometry.Insets;
 import java.util.ArrayList;
 import java.util.Stack;
 import java.util.Random;
+import java.util.HashMap;
 
 public class Runner extends Application {
 
@@ -55,10 +58,10 @@ public class Runner extends Application {
     private int currentMonster = 0;
 
     private final int startHealth = 100;
-    private final int healthIncrease = 5;
+    private final int healthIncrease = 8;
     private final int monsterIncrease = 3;
 
-    private final double startSpeed = 0.005;
+    private final double startSpeed = 0.008;
     private final double speedIncrease = 0.002;
 
     private int monsterHealth;
@@ -67,6 +70,8 @@ public class Runner extends Application {
     private double boardSize = 0;
     private double boardX = 0;
     private double boardY = 0;
+
+    private HashMap<Tower, Long> towerTimers = new HashMap<>();
 
     @Override
     public void start(Stage stage) {
@@ -140,7 +145,6 @@ public class Runner extends Application {
 
 
 
-
         stage.show();
 
         draw(pane);
@@ -178,7 +182,6 @@ public class Runner extends Application {
 
     private void draw(Pane pane) {
         pane.getChildren().clear();
-
 
 
         double size = Math.min(pane.getWidth()/cols, pane.getHeight()/rows);
@@ -239,6 +242,7 @@ public class Runner extends Application {
 
                     towers.add(tower);
                     towerPositions.add(new int[]{row, col});
+                    towerTimers.put(tower, 0L);
 
                     selectedTowerIndex = -1;
                     selectedTower = tower;
@@ -253,16 +257,34 @@ public class Runner extends Application {
         }
 
 
+
         for (int i = 0; i < towers.size(); i++) {
             Tower tower = towers.get(i);
             int[] pos = towerPositions.get(i);
 
             int row = pos[0], col = pos[1];
 
+
+
             tower.setPosition(
                     (int)(x+col*size+size/2),
                     (int)(y+row*size+size/2)
             );
+
+            double range = tower.getRange()*(size/100.0)/2;
+
+            Circle rangeCircle = new Circle(
+                    tower.getPosition()[0],
+                    tower.getPosition()[1],
+                    range
+            );
+
+            rangeCircle.setFill(Color.color(0, 0, 1, 0.08));
+            rangeCircle.setStroke(Color.BLUE);
+            rangeCircle.setStrokeWidth(2);
+            rangeCircle.setMouseTransparent(true);
+
+            pane.getChildren().add(rangeCircle);
 
 
 
@@ -326,7 +348,7 @@ public class Runner extends Application {
 
 
     private void spawnMonster(Pane pane, double x, double y, double size) {
-        Monster m = monsters.get(currentMonster);
+        Monster m = monsters.pop();
 
         int[] start = path.get(0);
         double monsterSize = size*0.8;
@@ -381,6 +403,43 @@ public class Runner extends Application {
 
 
 
+    private void attackMonsters(Pane pane, double size) {
+        long now = System.nanoTime();
+
+        for (Tower tower : towers) {
+            long lastAttack = towerTimers.getOrDefault(tower, 0L);
+            long attackDelay = (long)(2000000000.0/tower.getSpeed());
+
+            if (now-lastAttack < attackDelay) continue;
+
+            int[] towerPosition = tower.getPosition();
+            double range = tower.getRange()*(size/100.0)/2;
+
+            for (int i = activeMonsters.size()-1; i >= 0; i--) {
+                Monster m = activeMonsters.get(i);
+                double[] monsterPosition = m.getPosition();
+
+                double dx = towerPosition[0]-monsterPosition[0];
+                double dy = towerPosition[1]-monsterPosition[1];
+                double distance = Math.sqrt(dx*dx+dy*dy);
+
+                double monsterRadius = m.getImageView().getFitWidth()/2;
+
+                if (distance <= range+monsterRadius) {
+                    m.takeDamage(tower.getDamage());
+
+                    if (m.getHealth() <= 0) {
+                        pane.getChildren().remove(m.getImageView());
+                        activeMonsters.remove(i);
+                    }
+                }
+            }
+
+            towerTimers.put(tower, now);
+        }
+    }
+
+
 
     private void updateMonsters(Pane pane) {
         double size = Math.min(pane.getWidth()/cols, pane.getHeight()/rows);
@@ -392,14 +451,15 @@ public class Runner extends Application {
 
 
 
-        if (currentMonster < monsters.size() &&
+        if (currentMonster < monsterCount &&
                 (lastSpawned == null || lastSpawned.getPathIndex() >= 1)) {
             spawnMonster(pane, x, y, size);
         }
 
         moveMonsters(pane, x, y, size);
+        attackMonsters(pane, size);
 
-        if (currentMonster == monsters.size() && activeMonsters.isEmpty()) {
+        if (currentMonster == monsterCount && activeMonsters.isEmpty()) {
             wave++;
             monsterCount += monsterIncrease;
             generateWave();
@@ -438,7 +498,6 @@ public class Runner extends Application {
 
 
 
-
             towerRow.getChildren().add(button);
         }
 
@@ -469,6 +528,8 @@ public class Runner extends Application {
                     refreshUI();
                 }
             });
+
+
 
             potionRow.getChildren().add(button);
         }
@@ -587,6 +648,8 @@ public class Runner extends Application {
             if (count == 1 && dist <= left && (left-dist)%2 == 0)
                 next.add(new int[]{nr, nc});
         }
+
+
 
         for (int i = next.size()-1; i > 0; i--) {
             int j = (int)(Math.random()*(i+1));
